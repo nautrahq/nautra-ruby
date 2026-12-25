@@ -3,6 +3,7 @@
 
 require "minitest/autorun"
 require "socket"
+require "stringio"
 require "timeout"
 require "tmpdir"
 require "nautra"
@@ -33,6 +34,8 @@ class BoxTest < Minitest::Test
   def test_takes_a_large_input_whole
     data = (0..255).to_a.pack("C*") * 12_000
     assert_equal data, Box.new(IMAGE).run("cat", input: data).stdout
+    assert_equal data, Box.new(IMAGE).run("cat", input: StringIO.new(data)).stdout
+    File.open(__FILE__) { |f| assert_equal File.binread(__FILE__), Box.new(IMAGE).run("cat", input: f).stdout }
     assert_equal 0, Box.new(IMAGE).run("true", input: data).exit_code # and one nobody reads
   end
 
@@ -46,6 +49,20 @@ class BoxTest < Minitest::Test
       p.stdin.close
       assert_equal 0, p.wait.exit_code
       refute p.running?
+    end
+  end
+
+  def test_wait_takes_what_was_not_read
+    Box.new(IMAGE).start("sh", "-c", "cat; head -c 1000000 /dev/zero; head -c 1000000 /dev/zero >&2") do |p| # and closes the input
+      r = p.wait
+      assert_equal [1_000_000, 1_000_000], [r.stdout.bytesize, r.stderr.bytesize]
+      assert_same r, p.wait
+    end
+    Box.new(IMAGE).start("sh", "-c", "exit 5") do |p|
+      p.stdout.read
+      sleep 0.2
+      p.terminate # too late
+      assert_equal 5, p.wait.exit_code
     end
   end
 

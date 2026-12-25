@@ -50,16 +50,17 @@ module Nautra
     end
 
     # Runs a program to its end and collects what it wrote. An exit code other than 0 is no error.
+    # +input+ is a String, or an IO to read.
     # An exception from outside, such as Timeout::Error, ends the program.
     def run(*arguments, input: "")
       start(*arguments) do |process|
         writer = Thread.new do
-          process.stdin.write(input)
+          input.respond_to?(:read) ? IO.copy_stream(input, process.stdin) : process.stdin.write(input)
           process.stdin.close
         rescue Errno::EPIPE, IOError
           nil # the program ended before it had read everything
         end
-        process.wait
+        process.collect
       ensure
         writer&.kill
       end
