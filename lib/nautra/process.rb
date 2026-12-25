@@ -4,7 +4,7 @@
 require "open3"
 
 module Nautra
-  # A running program. Read +stdout+ and +stderr+ as it writes them; what is not read may hold it up.
+  # A running program. Read +stdout+ and +stderr+ as it writes them; what is not read may hold it up until #wait.
   class Process
     attr_reader :stdin, :stdout, :stderr
 
@@ -21,9 +21,15 @@ module Nautra
 
     def running? = @thread.alive?
 
-    # Waits for the end. The result holds what was not read yet. Close +stdin+ first if the program reads to its end.
+    # Closes the input and waits for the end. The result holds what was not read yet.
     def wait
-      @wait ||= begin
+      @stdin.close
+      collect
+    end
+
+    # @api private
+    def collect
+      @collect ||= begin
         readers = [@stdout, @stderr].map { |io| Thread.new { io.read }.tap { |t| t.report_on_exception = false } }
         out, err = readers.map(&:value)
         status = @thread.value
