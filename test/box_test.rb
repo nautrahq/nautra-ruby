@@ -11,7 +11,8 @@ class BoxTest < Minitest::Test
   include Nautra
 
   IMAGE = "mirror.gcr.io/library/busybox:1.37"
-  Box.new(IMAGE).run("true") # fetches the image
+  Box.new(IMAGE, timeout: 60).run("true") # fetches the image, and compiles the kernel as a run with a deadline has it
+  Box.new(IMAGE).run("true")
 
   def sh(script, **grants) = Box.new(IMAGE, **grants).run("sh", "-c", script)
 
