@@ -18,7 +18,8 @@ module Nautra
     #   image only HTTP and HTTPS leave, and only to names. In the box, localhost is the box.
     # @param secrets [Array<Secret>]
     # @param memory_mib the most memory the program may use
-    # @param timeout the most seconds a run may take, not counting the time to fetch the image
+    # @param timeout the most seconds a run may take, not counting the time to fetch the image. The first run with one on
+    #   a machine may spend a few of them compiling nautra's kernel.
     # @param nautra the nautra to run, if not the one found by itself
     def initialize(image, wasm: false, env: {}, volumes: [], network: [], secrets: [], memory_mib: nil, timeout: nil, workdir: nil, nautra: nil)
       @image = image.to_s
