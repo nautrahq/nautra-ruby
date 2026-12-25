@@ -47,6 +47,8 @@ An exit code other than 0 is not an error. `Nautra::RunRefused` says that nautra
 
 `ruby -Ilib test/box_test.rb` runs the tests, with the `nautra` on `PATH` or in `NAUTRA_BIN`. `scripts/gems.sh` makes a gem for each platform, with nautra in it.
 
+To release, set the version in `lib/nautra/version.rb` and push the tag `vX.Y.Z`. `.github/workflows/release.yml` tests, packs and, once a person has approved it, publishes to RubyGems.
+
 The same box for other places: [nautra-ts](https://github.com/nautrahq/nautra-ts), [nautra-swift](https://github.com/nautrahq/nautra-swift) and [nautra-kotlin](https://github.com/nautrahq/nautra-kotlin) run inside an application, without the program; [nautra-python](https://github.com/nautrahq/nautra-python) and [nautra-go](https://github.com/nautrahq/nautra-go) run the program, as this does.
 
 Licensed under Apache-2.0, see `LICENSE` and `NOTICE`.
