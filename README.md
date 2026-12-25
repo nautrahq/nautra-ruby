@@ -27,7 +27,7 @@ end
 
 ## What it needs
 
-It runs the `nautra` program, tested with 0.9.0: install it [as its documentation says](https://nautrahq.github.io/nautra/get-started/install/), or name it with `NAUTRA_BIN` or `Box.new(nautra: ...)`. The gems that `scripts/gems.sh` makes hold it. Ruby 3.2 or newer.
+It runs the `nautra` program, tested with 0.9.1: install it [as its documentation says](https://nautrahq.github.io/nautra/get-started/install/), or name it with `NAUTRA_BIN` or `Box.new(nautra: ...)`. The gems that `scripts/gems.sh` makes hold it. Ruby 3.2 or newer.
 
 - macOS on Apple silicon, or Linux on x86-64 or arm64.
 - Linux images are the `linux/arm64` ones on every machine. A WebAssembly program is run with `Nautra::Box.new("app.wasm", wasm: true)`.

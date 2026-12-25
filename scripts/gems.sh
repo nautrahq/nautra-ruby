@@ -4,7 +4,7 @@
 #   scripts/gems.sh [linux-x86_64 | linux-aarch64 | macos-aarch64 ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-nautra=0.9.0
+nautra=0.9.1
 from="https://github.com/nautrahq/nautra/releases/download/v$nautra"
 work="$(mktemp -d)"
 trap 'rm -rf "$work" lib/nautra/bin' EXIT
