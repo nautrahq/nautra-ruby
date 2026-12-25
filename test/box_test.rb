@@ -106,11 +106,15 @@ class BoxTest < Minitest::Test
   end
 
   def test_leaves_nothing_behind
-    left = -> { Dir.children(Dir.tmpdir).grep(/\Anautra-/) }
-    before = left.call
-    sh("exit 1", env: { "A" => "b" })
-    Box.new(IMAGE).start("sleep", "60") { nil }
-    assert_equal before, left.call
+    before = ENV["TMPDIR"]
+    Dir.mktmpdir do |d|
+      ENV["TMPDIR"] = d
+      Box.new(IMAGE).start("sleep", "60") { assert_equal 1, Dir.children(d).size }
+      sh("exit 1", env: { "A" => "b" })
+      assert_empty Dir.children(d)
+    ensure
+      ENV["TMPDIR"] = before
+    end
   end
 
   def test_says_what_is_wrong
