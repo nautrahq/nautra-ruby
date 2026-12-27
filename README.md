@@ -2,7 +2,9 @@
 
 Run Linux programs (arm64) and WebAssembly from Ruby with [Nautra](https://github.com/nautrahq/nautra), with exactly what you grant them. No container daemon, no root.
 
-**Pre-release.** It is not on RubyGems yet: `gem "nautra", github: "nautrahq/nautra-ruby"` in a Gemfile.
+`gem install nautra`
+
+**Pre-release.** What it offers may still change from one version to the next.
 
 ```ruby
 require "nautra"
@@ -27,7 +29,7 @@ end
 
 ## What it needs
 
-It runs the `nautra` program, tested with 0.9.1: install it [as its documentation says](https://nautrahq.github.io/nautra/get-started/install/), or name it with `NAUTRA_BIN` or `Box.new(nautra: ...)`. The gems that `scripts/gems.sh` makes hold it. Ruby 3.2 or newer.
+It runs the `nautra` program. The gems for these systems hold 0.9.1 of it, so there is nothing else to install. Without one, as from the source, it takes the `nautra` on `PATH`. `NAUTRA_BIN` or `Box.new(nautra: ...)` names another. Ruby 3.2 or newer.
 
 - macOS on Apple silicon, or Linux on x86-64 or arm64.
 - Linux images are the `linux/arm64` ones on every machine. A WebAssembly program is run with `Nautra::Box.new("app.wasm", wasm: true)`.
