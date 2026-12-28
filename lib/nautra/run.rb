@@ -13,7 +13,9 @@ module Nautra
     def initialize(binary, options, env, secrets, image, arguments)
       @directory = Dir.mktmpdir("nautra-") # for this user alone
       @audit = File.join(@directory, "audit.jsonl")
-      @env = secrets
+      # What nautra itself reads of this process's variables. The others stay here: they may be secrets, and nautra has no
+      # use for them.
+      @env = ENV.to_h.select { |name, _| %w[HOME PATH TMPDIR].include?(name) || name.start_with?("NAUTRA_") }.merge(secrets)
       @line = [binary, "run", "--quiet", "--interactive", "--audit=#{@audit}", *options]
       # Other users of the machine can read a command line, so the variables go by a file. It cannot say a line break, or a space at the end.
       by_file, by_line = env.partition { |_, value| !value.b.match?(/[\r\n]|\A\s|\s\z/n) }
@@ -28,7 +30,7 @@ module Nautra
       raise
     end
 
-    def result(status, out, err)
+    def result(status, out, err, truncated)
       entries = File.exist?(@audit) ? File.readlines(@audit, encoding: "UTF-8").map { |line| JSON.parse(line) } : []
       ended = entries.find { |e| e["kind"] == "run" }
       # The guest may exit with any of nautra's own codes. That it ran is in the record alone.
@@ -37,7 +39,8 @@ module Nautra
       refusals = entries.select { |e| e["decision"] == "deny" }.map do |e|
         Refusal.new(kind: e["kind"], target: e.values_at("name", "host", "address", "path").compact.first.to_s, port: e["port"], reason: e["reason"])
       end
-      Result.new(exit_code: status.exitstatus || (128 + status.termsig), stdout: out, stderr: err, timed_out: ended["timeout_hit"] == true, refusals:)
+      usage = Usage.new(cpu: ended["cpu_us"].to_i / 1e6, wall: ended["wall_us"].to_i / 1e6, memory_peak: ended["memory_peak_bytes"].to_i)
+      Result.new(exit_code: status.exitstatus || (128 + status.termsig), stdout: out, stderr: err, timed_out: ended["timeout_hit"] == true, refusals:, truncated:, usage:)
     end
 
     def close = (FileUtils.remove_entry(@directory) if @directory && File.directory?(@directory))

@@ -20,8 +20,10 @@ module Nautra
     # @param memory_mib the most memory the program may use
     # @param timeout the most seconds a run may take, not counting the time to fetch the image. The first run with one on
     #   a machine may spend a few of them compiling nautra's kernel.
+    # @param max_output how many bytes of stdout, and as many of stderr, a Result holds. The program goes on, and what it
+    #   writes beyond that is let go. Without it a program that never stops writing fills this process's memory.
     # @param nautra the nautra to run, if not the one found by itself
-    def initialize(image, wasm: false, env: {}, volumes: [], network: [], secrets: [], memory_mib: nil, timeout: nil, workdir: nil, nautra: nil)
+    def initialize(image, wasm: false, env: {}, volumes: [], network: [], secrets: [], memory_mib: nil, timeout: nil, workdir: nil, max_output: nil, nautra: nil)
       @image = image.to_s
       raise ArgumentError, "not an image: #{@image.inspect}" if @image.empty? || @image.start_with?("-")
 
@@ -46,6 +48,9 @@ module Nautra
       end
       @options << "--memory=#{more_than_zero("memory_mib", Integer(memory_mib))}m" if memory_mib
       @options << "--timeout=#{(more_than_zero("timeout", timeout) * 1000).ceil}ms" if timeout
+      raise ArgumentError, "max_output is not less than 0" if max_output&.negative?
+
+      @max_output = max_output
       @options << "--workdir=#{workdir}" if workdir
     end
 
@@ -69,7 +74,7 @@ module Nautra
     # Starts a program and returns at once. Its input stays open until stdin is closed. With a block, gives the process
     # to it and ends the program at the end of the block, if it still runs.
     def start(*arguments)
-      process = Process.new(Run.new(Nautra.binary(@nautra), @options, @env, @secrets, @image, arguments.map(&:to_s)))
+      process = Process.new(Run.new(Nautra.binary(@nautra), @options, @env, @secrets, @image, arguments.map(&:to_s)), @max_output)
       return process unless block_given?
 
       begin
