@@ -39,6 +39,38 @@ class BoxTest < Minitest::Test
     assert_equal 0, Box.new(IMAGE).run("true", input: data).exit_code # and one nobody reads
   end
 
+  def test_holds_no_more_output_than_it_is_told
+    write = "head -c 5000000 /dev/zero; head -c 10 /dev/zero >&2; exit 3"
+    box = Box.new(IMAGE, max_output: 1000)
+    [box.run("sh", "-c", write), box.start("sh", "-c", write, &:wait)].each do |r|
+      assert_equal [1000, 10, true, 3], [r.stdout.bytesize, r.stderr.bytesize, r.truncated?, r.exit_code] # it went on to its end
+    end
+    r = box.run("sh", "-c", "head -c 1000 /dev/zero")
+    assert_equal [1000, false], [r.stdout.bytesize, r.truncated?]
+  end
+
+  def test_says_what_was_used
+    u = sh("i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done").usage
+    assert_operator u.cpu, :>, 0.01
+    assert_operator u.wall, :>=, u.cpu
+    assert_operator u.memory_peak, :>, 1 << 20
+  end
+
+  def test_gives_nautra_only_the_variables_it_reads
+    Dir.mktmpdir do |d|
+      said = File.join(d, "said")
+      File.write(binary = File.join(d, "nautra"), "#!/bin/sh\nenv > #{said}\n", perm: 0o700)
+      ENV["DATABASE_PASSWORD"] = "kept here"
+      ENV["NAUTRA_NO_CACHE"] = "1"
+      assert_raises(RunRefused) { Box.new(IMAGE, nautra: binary, secrets: [Secret.new(name: "TOKEN", host: "a.example", value: "given")]).run("true") }
+      text = File.read(said)
+      refute_includes text, "kept here"
+      ["NAUTRA_NO_CACHE=1", "TOKEN=given", "HOME="].each { |given| assert_includes text, given }
+    ensure
+      %w[DATABASE_PASSWORD NAUTRA_NO_CACHE].each { |name| ENV.delete(name) }
+    end
+  end
+
   def test_talks_while_it_runs
     Box.new(IMAGE).start("sh", "-c", 'while read l; do echo "<$l>"; done') do |p|
       %w[one two].each do |word|

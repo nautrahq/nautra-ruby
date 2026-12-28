@@ -40,8 +40,15 @@ module Nautra
   # +target+ is a name or an address.
   Refusal = Data.define(:kind, :target, :port, :reason)
 
-  # +timed_out+ says whether the box's timeout ended the run. The exit code is then 124.
-  Result = Data.define(:exit_code, :stdout, :stderr, :timed_out, :refusals) do
+  # What a program used, as nautra measured it: +cpu+ is seconds of the thread that ran it, +wall+ seconds with compiling
+  # or loading it, which is what the timeout counts, and +memory_peak+ the most bytes it held at once. A Linux program's
+  # kernel is in that, so it may be more than the box's memory_mib. Nautra's own work, such as translating a Linux
+  # program, is in none of them.
+  Usage = Data.define(:cpu, :wall, :memory_peak)
+
+  # +truncated+ says whether it wrote more than the box's max_output, and +timed_out+ says whether the box's timeout ended the run. The exit code is then 124.
+  Result = Data.define(:exit_code, :stdout, :stderr, :timed_out, :refusals, :truncated, :usage) do
+    alias_method :truncated?, :truncated
     alias_method :timed_out?, :timed_out
     def success? = exit_code.zero?
     def text = stdout.dup.force_encoding(Encoding::UTF_8).scrub
